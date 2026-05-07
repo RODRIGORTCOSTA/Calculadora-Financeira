@@ -1,0 +1,18 @@
+{
+  "name": "Calculadora Financeira",
+  "short_name": "Calc Fin",
+  "description": "Calculadora HP-12C com aportes esporádicos",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#670A33",
+  "theme_color": "#670A33",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,1487 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+  <title>Calculadora Financeira</title>
+  <link rel="manifest" href="./manifest.json"/>
+  <meta name="theme-color" content="#031b16"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-title" content="Calc Fin"/>
+  <link rel="apple-touch-icon" href="./icon.svg"/>
+  <link rel="icon" href="./icon.svg"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+      --bg-deep:        #031b16;
+      --bg-input:       rgba(255,255,255,0.07);
+      --bg-input-focus: rgba(255,255,255,0.11);
+      --grad-primary:   linear-gradient(135deg, #18e6c2 0%, #49f06f 100%);
+      --grad-accent:    linear-gradient(135deg, #7ce8ff 0%, #18e6c2 100%);
+      --grad-gold:      linear-gradient(135deg, #efff58 0%, #50f36c 100%);
+      --grad-display:   linear-gradient(160deg, #031b16 0%, #064031 55%, #02100f 100%);
+      --purple:         #18e6c2;
+      --purple-l:       #9fffe7;
+      --cyan:           #00f2fe;
+      --pink:           #b9ff4a;
+      --white:          #ffffff;
+      --text-1:         rgba(255,255,255,0.92);
+      --text-2:         rgba(255,255,255,0.52);
+      --text-3:         rgba(255,255,255,0.28);
+      --border:         rgba(255,255,255,0.09);
+      --border-focus:   rgba(102,126,234,0.70);
+      --border-pink:    rgba(240,147,251,0.35);
+      --r-s: 8px;
+      --r-m: 14px;
+      --r-l: 20px;
+      --r-xl: 26px;
+      --font-ui:  'Inter', sans-serif;
+      --font-hd:  'Space Grotesk', sans-serif;
+    }
+  /* ── BASE ── */
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      font-family: var(--font-ui);
+      font-size: 13px;
+      line-height: 1.45;
+      background: var(--bg-deep);
+      color: var(--text-1);
+      min-height: 100dvh;
+      overscroll-behavior-y: none;
+      padding-top:    env(safe-area-inset-top);
+      padding-bottom: calc(env(safe-area-inset-bottom) + 12px);
+      padding-left:   env(safe-area-inset-left);
+      padding-right:  env(safe-area-inset-right);
+      background-image:
+        radial-gradient(ellipse 90% 50% at 15% -5%,  rgba(102,126,234,.14) 0%, transparent 55%),
+        radial-gradient(ellipse 70% 45% at 85% 105%, rgba(240,147,251,.09) 0%, transparent 55%);
+    }
+    body::before {
+      content:''; position:fixed; inset:0; pointer-events:none; z-index:0;
+      background-image:
+        radial-gradient(1px 1px at 18% 28%, rgba(255,255,255,.14) 0%, transparent 100%),
+        radial-gradient(1px 1px at 79% 68%, rgba(255,255,255,.10) 0%, transparent 100%),
+        radial-gradient(2px 2px at  9% 78%, rgba(102,126,234,.18) 0%, transparent 100%),
+        radial-gradient(2px 2px at 91% 18%, rgba(240,147,251,.13) 0%, transparent 100%);
+    }
+  /* ── WRAPPER ── */
+    .wrap {
+      position: relative; z-index: 1;
+      width: 100%;
+      max-width: 430px;
+      margin: 0 auto;
+      padding: 12px 14px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+  /* ── BANNER iOS ── */
+    #install-banner {
+      display: none;
+      background: linear-gradient(135deg,rgba(102,126,234,.13),rgba(240,147,251,.08));
+      border: 1px solid rgba(102,126,234,.25);
+      border-radius: var(--r-m);
+      padding: 10px 14px;
+      font-size: 11px; line-height: 1.55;
+      position: relative;
+    }
+    #install-banner strong {
+      font-family: var(--font-hd); font-size: 12px; display: block; margin-bottom: 2px;
+      background: var(--grad-gold);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    #install-banner span { color: var(--text-2); }
+    #install-banner .close-banner {
+      position: absolute; top: 8px; right: 10px;
+      background: none; border: none; color: var(--text-3); font-size: 17px; cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+  /* ── HEADER ── */
+    .hdr {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 2px;
+    }
+    .hdr-icon {
+      font-size: 30px;
+      line-height: 1;
+      filter: drop-shadow(0 0 12px rgba(102,126,234,.65));
+    }
+    .hdr-text {}
+    .hdr-title {
+      font-family: var(--font-hd);
+      font-size: 18px; font-weight: 700; letter-spacing: -.3px;
+      background: var(--grad-primary);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      line-height: 1.2;
+    }
+    .hdr-sub {
+      font-size: 10px; color: var(--text-3); letter-spacing: .3px; margin-top: 1px;
+    }
+  /* ── CARD ── */
+    .card {
+      background: rgba(255,255,255,.03);
+      border: 1px solid var(--border);
+      border-radius: var(--r-xl);
+      box-shadow: 0 8px 32px rgba(0,0,0,.42), 0 0 40px rgba(102,126,234,.10);
+      overflow: hidden;
+      position: relative;
+    }
+    .card::before {
+      content:''; position:absolute; top:0; left:10%; right:10%; height:1px;
+      background: linear-gradient(90deg,transparent,rgba(102,126,234,.55),rgba(240,147,251,.55),transparent);
+    }
+  /* ── DISPLAY ── */
+    .disp {
+      background: var(--grad-display);
+      padding: 14px 18px 12px;
+      position: relative; overflow: hidden;
+    }
+    .disp::after {
+      content:''; position:absolute; top:-40%; right:-15%;
+      width:180px; height:180px;
+      background: radial-gradient(circle,rgba(102,126,234,.12) 0%,transparent 70%);
+      pointer-events:none;
+    }
+    .disp-top {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 4px;
+    }
+    .disp-lbl {
+      font-family: var(--font-hd); font-size: 9px; font-weight: 600;
+      color: var(--text-3); text-transform: uppercase; letter-spacing: 2px;
+    }
+    .disp-badge {
+      font-size: 9px; font-weight: 600; color: var(--purple-l);
+      background: rgba(102,126,234,.15); border: 1px solid rgba(102,126,234,.25);
+      padding: 2px 9px; border-radius: 100px; letter-spacing: .5px;
+    }
+    .disp-val {
+      font-family: var(--font-hd);
+      font-size: 30px; font-weight: 700;
+      text-align: right; letter-spacing: -1px;
+      min-height: 38px; word-break: break-all;
+      background: linear-gradient(135deg,#fff 0%,rgba(255,255,255,.68) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      transition: background .3s;
+    }
+    .disp-val.lit {
+      background: var(--grad-gold);
+      -webkit-background-clip: text; background-clip: text;
+    }
+    .disp-sub {
+      font-size: 10px; color: var(--text-3);
+      text-align: right; margin-top: 3px; min-height: 14px;
+    }
+  /* ── TABS ── */
+    .tabs-wrap {
+      padding: 8px 10px 0;
+      background: rgba(0,0,0,.22);
+      border-bottom: 1px solid var(--border);
+    }
+    .tabs {
+      display: flex; gap: 3px;
+      background: rgba(0,0,0,.32);
+      border-radius: var(--r-m);
+      padding: 3px;
+    }
+    .tab {
+      flex: 1; padding: 7px 2px;
+      font-family: var(--font-hd); font-size: 11px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: .5px;
+      border: none; background: transparent; color: var(--text-3);
+      cursor: pointer; border-radius: var(--r-s);
+      transition: all .22s cubic-bezier(.4,0,.2,1);
+      -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+    }
+    .tab.on {
+      background: var(--grad-primary); color: var(--white);
+      box-shadow: 0 3px 12px rgba(102,126,234,.40);
+    }
+    .tab:hover:not(.on) { color: var(--text-1); background: rgba(255,255,255,.06); }
+  /* ── PAINÉIS ── */
+    .panel { display: none; padding: 14px 16px 18px; }
+    .panel.on { display: block; animation: fs .22s ease; }
+    @keyframes fs {
+      from { opacity:0; transform:translateY(5px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+  /* ── SECTION TITLE ── */
+    .stitle {
+      font-family: var(--font-hd); font-size: 10px; font-weight: 600;
+      color: var(--text-2); text-transform: uppercase; letter-spacing: 1.4px;
+      margin-bottom: 10px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .stitle::before {
+      content:''; display:block; width:3px; height:12px;
+      background: var(--grad-primary); border-radius:2px; flex-shrink:0;
+    }
+    .stitle::after { content:''; flex:1; height:1px; background:var(--border); }
+  /* ── GRID ── */
+    .grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 8px 10px; margin-bottom: 10px;
+    }
+    .f { display: flex; flex-direction: column; gap: 4px; }
+    .f lbl, .f label {
+      font-family: var(--font-hd); font-size: 9px; font-weight: 600;
+      color: var(--text-3); text-transform: uppercase; letter-spacing: .8px;
+    }
+    .hint { font-size: 9px; color: var(--text-3); margin-top: -2px; }
+  /* ── INPUTS ── */
+    input[type="text"],
+    input[type="number"] {
+      width: 100%; padding: 9px 11px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--r-s);
+      font-family: var(--font-hd);
+      font-size: 16px; /* ≥16px evita zoom iOS */
+      font-weight: 500; color: var(--text-1);
+      transition: border-color .18s, box-shadow .18s, background .18s;
+      -webkit-appearance: none; appearance: none; outline: none;
+    }
+    input[type="number"] { -moz-appearance: textfield; }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+    input::placeholder { color: var(--text-3); font-weight: 400; font-size: 13px; }
+    input:focus {
+      background: var(--bg-input-focus);
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(102,126,234,.13);
+    }
+  /* ── RADIO ── */
+    .rg { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 3px; }
+    .rg label {
+      display: flex; align-items: center; gap: 5px; cursor: pointer;
+      font-family: var(--font-ui); font-size: 11px; font-weight: 500;
+      color: var(--text-2); text-transform: none; letter-spacing: 0;
+      padding: 5px 11px;
+      background: var(--bg-input); border: 1px solid var(--border);
+      border-radius: 100px; transition: all .18s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .rg label:has(input:checked) {
+      background: rgba(102,126,234,.15);
+      border-color: rgba(102,126,234,.40); color: var(--purple-l);
+    }
+    .rg input[type="radio"] { accent-color: var(--purple); width:11px; height:11px; }
+  /* ── APORTES ── */
+    .sp-box {
+      background: rgba(240,147,251,.04);
+      border: 1px solid var(--border-pink);
+      border-radius: var(--r-l); padding: 10px 12px; margin-bottom: 10px;
+    }
+    .sp-box .stitle { color: rgba(240,147,251,.55); margin-bottom: 6px; }
+    .sp-box .stitle::before { background: var(--grad-accent); }
+    .sp-desc { font-size: 10px; color: var(--text-3); margin-bottom: 8px; line-height: 1.5; }
+    .sp-row {
+      display: grid; grid-template-columns: 1fr 1fr auto;
+      gap: 6px; align-items: end; margin-bottom: 6px;
+    }
+    .sp-row .f label { font-size: 9px; }
+    .btn-add {
+      width: 100%; padding: 7px;
+      border: 1px dashed rgba(240,147,251,.28); border-radius: var(--r-s);
+      background: transparent; color: rgba(240,147,251,.55);
+      font-family: var(--font-hd); font-size: 11px; font-weight: 600;
+      cursor: pointer; transition: all .18s; letter-spacing: .3px;
+      -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+    }
+    .btn-add:hover { background: rgba(240,147,251,.08); border-color: rgba(240,147,251,.48); color: var(--pink); }
+    .btn-rm {
+      width: 32px; height: 32px; flex-shrink: 0;
+      border: 1px solid var(--border); border-radius: var(--r-s);
+      background: rgba(245,87,108,.08); color: rgba(245,87,108,.55);
+      cursor: pointer; font-size: 12px;
+      display: flex; align-items: center; justify-content: center;
+      transition: all .18s;
+      -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+    }
+    .btn-rm:hover { background: rgba(245,87,108,.18); color: #ff8fa3; }
+  /* ── BOTÕES DE AÇÃO ── */
+    .act {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: auto auto;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .btn {
+      padding: 13px 8px;
+      border: none; border-radius: var(--r-m);
+      font-family: var(--font-hd); font-size: 12px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: .8px;
+      cursor: pointer; transition: all .22s cubic-bezier(.4,0,.2,1);
+      -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+      position: relative; overflow: hidden; white-space: nowrap;
+    }
+    .btn::after {
+      content:''; position:absolute; inset:0;
+      background: rgba(255,255,255,0); transition: background .18s;
+    }
+    .btn:active::after { background: rgba(255,255,255,.10); }
+  /* Calcular — linha inteira */
+    .btn-primary {
+      grid-column: 1 / -1;
+      background: var(--grad-primary); color: var(--white);
+      box-shadow: 0 4px 18px rgba(102,126,234,.38);
+    }
+    .btn-primary:hover  { transform: translateY(-1px); box-shadow: 0 6px 22px rgba(102,126,234,.50); }
+    .btn-primary:active { transform: translateY(0); }
+  /* Limpar */
+    .btn-sec {
+      background: var(--bg-input); border: 1px solid var(--border); color: var(--text-2);
+    }
+    .btn-sec:hover { background: var(--bg-input-focus); color: var(--text-1); }
+  /* Copiar */
+    .btn-copy {
+      background: linear-gradient(135deg,rgba(0,242,254,.11),rgba(79,172,254,.11));
+      border: 1px solid rgba(0,242,254,.20); color: var(--cyan);
+    }
+    .btn-copy:hover {
+      background: linear-gradient(135deg,rgba(0,242,254,.20),rgba(79,172,254,.20));
+      box-shadow: 0 4px 14px rgba(0,242,254,.16);
+    }
+  /* ── RESULTADO ── */
+    .res {
+      display: none; margin-top: 10px;
+      background: rgba(255,255,255,.03);
+      border: 1px solid var(--border); border-radius: var(--r-l); overflow: hidden;
+      animation: fs .28s ease;
+    }
+    .res.on { display: block; }
+    .res-hdr {
+      padding: 8px 14px;
+      background: rgba(102,126,234,.08); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 7px;
+    }
+    .res-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--grad-primary);
+      box-shadow: 0 0 8px rgba(102,126,234,.60);
+      animation: pd 2s ease-in-out infinite;
+    }
+    @keyframes pd {
+      0%,100%{ opacity:1; transform:scale(1); }
+      50%    { opacity:.6; transform:scale(.85); }
+    }
+    .res-ttl {
+      font-family: var(--font-hd); font-size: 10px; font-weight: 600;
+      color: var(--text-3); text-transform: uppercase; letter-spacing: 1.4px;
+    }
+    .res-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 9px 14px; border-bottom: 1px solid rgba(255,255,255,.04);
+    }
+    .res-row:last-child { border-bottom: none; }
+    .res-row .rl { font-size: 11px; color: var(--text-2); }
+    .res-row .rv {
+      font-family: var(--font-hd); font-size: 13px; font-weight: 600; color: var(--text-1);
+    }
+    .res-row.hi { background: rgba(102,126,234,.07); padding: 11px 14px; }
+    .res-row.hi .rl { font-weight: 600; color: var(--purple-l); font-size: 11px; }
+    .res-row.hi .rv {
+      font-size: 22px; font-weight: 700;
+      background: var(--grad-gold);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+  /* ── ERRO ── */
+    .err {
+      display: none; margin-top: 8px;
+      background: rgba(245,87,108,.08); border: 1px solid rgba(245,87,108,.24);
+      border-radius: var(--r-s); padding: 9px 12px;
+      font-size: 11px; color: #ff8fa3; font-weight: 500;
+      align-items: center; gap: 7px;
+    }
+    .err::before { content:'⚠'; font-size: 13px; }
+    .err.on { display: flex; }
+  /* ── BADGE OFFLINE ── */
+    #off-badge {
+      display: none; position: fixed;
+      bottom: calc(16px + env(safe-area-inset-bottom));
+      left: 50%; transform: translateX(-50%);
+      background: rgba(245,87,108,.18); border: 1px solid rgba(245,87,108,.34);
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      color: #ff8fa3;
+      font-family: var(--font-hd); font-size: 11px; font-weight: 600;
+      padding: 6px 16px; border-radius: 100px; z-index: 999;
+      animation: pb 2s ease-in-out infinite;
+    }
+    #off-badge.on { display: block; }
+    @keyframes pb {
+      0%,100%{ box-shadow:0 0 0 0 rgba(245,87,108,.28); }
+      50%    { box-shadow:0 0 0 6px rgba(245,87,108,0); }
+    }
+  /* ── SCROLLBAR ── */
+    ::-webkit-scrollbar { width: 3px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.09); border-radius: 2px; }
+    ::selection { background: rgba(102,126,234,.35); color: #fff; }
+  </style>
+  <style>
+    :root {
+      --bg-deep: #031b16;
+      --bg-panel: rgba(4, 34, 27, .78);
+      --bg-card: rgba(8, 51, 41, .72);
+      --bg-input: rgba(218, 255, 241, .075);
+      --bg-input-focus: rgba(218, 255, 241, .12);
+      --grad-primary: linear-gradient(135deg, #18e6c2 0%, #49f06f 100%);
+      --grad-accent: linear-gradient(135deg, #7ce8ff 0%, #18e6c2 100%);
+      --grad-gold: linear-gradient(135deg, #efff58 0%, #50f36c 100%);
+      --grad-display: linear-gradient(155deg, rgba(4, 38, 30, .96) 0%, rgba(5, 64, 49, .92) 55%, rgba(2, 25, 21, .98) 100%);
+      --purple: #18e6c2;
+      --purple-l: #9fffe7;
+      --cyan: #7ce8ff;
+      --pink: #b9ff4a;
+      --white: #f6fff8;
+      --text-1: rgba(244, 255, 249, .94);
+      --text-2: rgba(218, 255, 241, .66);
+      --text-3: rgba(218, 255, 241, .38);
+      --border: rgba(199, 255, 232, .13);
+      --border-focus: rgba(24, 230, 194, .78);
+      --border-pink: rgba(185, 255, 74, .22);
+      --shadow-soft: 0 20px 60px rgba(0, 0, 0, .38);
+      --r-s: 13px;
+      --r-m: 18px;
+      --r-l: 24px;
+      --r-xl: 30px;
+    }
+
+    html {
+      background: #dcebe4;
+    }
+
+    body {
+      min-height: 100dvh;
+      font-size: 13px;
+      background:
+        linear-gradient(155deg, rgba(3, 27, 22, .98), rgba(2, 16, 15, .98)),
+        #031b16;
+      color: var(--text-1);
+      padding-bottom: calc(env(safe-area-inset-bottom) + 94px);
+      background-image:
+        linear-gradient(145deg, rgba(16, 75, 58, .28) 0%, transparent 38%),
+        linear-gradient(315deg, rgba(124, 232, 255, .10) 0%, transparent 42%),
+        linear-gradient(155deg, #031b16 0%, #06241d 58%, #02100f 100%);
+    }
+
+    body::before {
+      display: none;
+    }
+
+    .wrap {
+      max-width: 430px;
+      min-height: 100dvh;
+      padding: 18px 16px 0;
+      gap: 14px;
+    }
+
+    #install-banner {
+      background: rgba(218, 255, 241, .08);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 12px 42px 12px 14px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, .22);
+    }
+
+    #install-banner strong {
+      color: var(--white);
+      background: none;
+      -webkit-text-fill-color: currentColor;
+      letter-spacing: 0;
+    }
+
+    #install-banner span,
+    #install-banner .close-banner {
+      color: var(--text-2);
+    }
+
+    .hdr {
+      min-height: 56px;
+      justify-content: space-between;
+      padding: 2px 2px 0;
+    }
+
+    .hdr::after {
+      content: "BRL";
+      display: inline-flex;
+      align-items: center;
+      height: 31px;
+      padding: 0 12px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: var(--text-2);
+      background: rgba(218, 255, 241, .07);
+      font-family: var(--font-hd);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .hdr-icon {
+      width: 38px;
+      height: 38px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      background: var(--grad-primary);
+      color: #02231c;
+      font-family: var(--font-hd);
+      font-size: 0;
+      font-weight: 800;
+      filter: none;
+      box-shadow: 0 12px 24px rgba(24, 230, 194, .22);
+    }
+
+    .hdr-icon::before {
+      content: "C";
+      font-size: 19px;
+    }
+
+    .hdr-text {
+      flex: 1;
+    }
+
+    .hdr-title {
+      color: var(--text-1);
+      background: none;
+      -webkit-text-fill-color: currentColor;
+      font-size: 18px;
+      letter-spacing: 0;
+    }
+
+    .hdr-sub {
+      color: var(--text-3);
+      font-size: 10px;
+      letter-spacing: .2px;
+    }
+
+    .card {
+      overflow: visible;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+    }
+
+    .card::before {
+      display: none;
+    }
+
+    .disp {
+      min-height: 146px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 20px;
+      border: 1px solid rgba(199, 255, 232, .14);
+      border-radius: 30px;
+      background: var(--grad-display);
+      box-shadow: var(--shadow-soft), inset 0 1px 0 rgba(255, 255, 255, .06);
+    }
+
+    .disp::after {
+      top: auto;
+      right: 18px;
+      bottom: 18px;
+      width: 92px;
+      height: 92px;
+      border: 1px solid rgba(218, 255, 241, .12);
+      border-radius: 28px;
+      background:
+        linear-gradient(135deg, rgba(24, 230, 194, .18), rgba(73, 240, 111, .06));
+      transform: rotate(-8deg);
+    }
+
+    .disp-top {
+      position: relative;
+      z-index: 1;
+      margin-bottom: auto;
+    }
+
+    .disp-lbl {
+      color: var(--text-2);
+      letter-spacing: .3px;
+      text-transform: none;
+      font-size: 12px;
+      font-family: var(--font-ui);
+      font-weight: 500;
+    }
+
+    .disp-badge {
+      color: #02231c;
+      background: rgba(159, 255, 231, .92);
+      border: 0;
+      padding: 5px 10px;
+      font-size: 10px;
+      letter-spacing: .2px;
+    }
+
+    .disp-val {
+      position: relative;
+      z-index: 1;
+      min-height: 48px;
+      margin-top: 14px;
+      color: var(--text-1);
+      text-align: left;
+      font-size: clamp(30px, 10vw, 44px);
+      line-height: 1.02;
+      letter-spacing: 0;
+      background: none;
+      -webkit-text-fill-color: currentColor;
+      word-break: normal;
+      overflow-wrap: anywhere;
+    }
+
+    .disp-val.lit {
+      color: #efff58;
+      background: none;
+      -webkit-text-fill-color: currentColor;
+    }
+
+    .disp-sub {
+      position: relative;
+      z-index: 1;
+      color: var(--text-3);
+      text-align: left;
+      font-size: 11px;
+      margin-top: 8px;
+    }
+
+    .tabs-wrap {
+      position: fixed;
+      left: max(14px, env(safe-area-inset-left));
+      right: max(14px, env(safe-area-inset-right));
+      bottom: calc(12px + env(safe-area-inset-bottom));
+      z-index: 30;
+      max-width: 398px;
+      margin: 0 auto;
+      padding: 6px;
+      border: 1px solid rgba(199, 255, 232, .13);
+      border-radius: 28px;
+      background: rgba(4, 56, 45, .82);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, .42);
+    }
+
+    .tabs {
+      gap: 6px;
+      padding: 0;
+      background: transparent;
+      border-radius: 0;
+    }
+
+    .tab {
+      min-height: 42px;
+      padding: 6px 2px;
+      border-radius: 20px;
+      color: rgba(218, 255, 241, .54);
+      font-family: var(--font-ui);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0;
+    }
+
+    .tab.on {
+      color: #03231c;
+      background: var(--grad-primary);
+      box-shadow: 0 10px 24px rgba(24, 230, 194, .24);
+    }
+
+    .tab:hover:not(.on) {
+      background: rgba(218, 255, 241, .08);
+      color: var(--text-1);
+    }
+
+    .panel {
+      margin-top: 12px;
+      padding: 14px 0 0;
+    }
+
+    .panel.on {
+      animation: fs .18s ease;
+    }
+
+    .stitle {
+      margin: 0 2px 10px;
+      color: var(--text-1);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0;
+      text-transform: none;
+    }
+
+    .stitle::before,
+    .stitle::after {
+      display: none;
+    }
+
+    .grid {
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .f {
+      gap: 6px;
+    }
+
+    .f lbl,
+    .f label {
+      color: var(--text-2);
+      font-family: var(--font-ui);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0;
+      text-transform: none;
+    }
+
+    .hint {
+      color: var(--text-3);
+      font-size: 10px;
+    }
+
+    input[type="text"],
+    input[type="number"] {
+      min-height: 48px;
+      padding: 11px 14px;
+      border: 1px solid rgba(199, 255, 232, .13);
+      border-radius: 18px;
+      background: var(--bg-input);
+      color: var(--text-1);
+      font-size: 16px;
+      letter-spacing: 0;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .03);
+    }
+
+    input::placeholder {
+      color: rgba(218, 255, 241, .32);
+      font-size: 14px;
+    }
+
+    input:focus {
+      background: var(--bg-input-focus);
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 4px rgba(24, 230, 194, .12);
+    }
+
+    .rg {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .rg label {
+      justify-content: center;
+      min-height: 40px;
+      padding: 8px;
+      border-radius: 18px;
+      background: rgba(218, 255, 241, .07);
+      color: var(--text-2);
+      font-size: 12px;
+    }
+
+    .rg label:has(input:checked) {
+      background: rgba(24, 230, 194, .15);
+      border-color: rgba(24, 230, 194, .45);
+      color: var(--purple-l);
+    }
+
+    .rg input[type="radio"] {
+      accent-color: #18e6c2;
+      width: 12px;
+      height: 12px;
+    }
+
+    .sp-box {
+      margin: 12px 0 10px;
+      padding: 12px;
+      border-color: rgba(185, 255, 74, .18);
+      border-radius: 24px;
+      background: linear-gradient(155deg, rgba(218, 255, 241, .07), rgba(185, 255, 74, .045));
+    }
+
+    .sp-box .stitle {
+      margin-bottom: 5px;
+      color: var(--text-1);
+      font-size: 13px;
+    }
+
+    .sp-desc {
+      margin-bottom: 9px;
+      color: var(--text-3);
+      font-size: 11px;
+    }
+
+    .sp-row {
+      gap: 8px;
+    }
+
+    .btn-add {
+      min-height: 40px;
+      border-color: rgba(185, 255, 74, .28);
+      border-radius: 17px;
+      color: #b9ff4a;
+      font-size: 12px;
+      letter-spacing: 0;
+    }
+
+    .btn-add:hover {
+      background: rgba(185, 255, 74, .08);
+      color: #efff58;
+      border-color: rgba(185, 255, 74, .5);
+    }
+
+    .btn-rm {
+      width: 42px;
+      height: 48px;
+      border-radius: 16px;
+      background: rgba(255, 118, 118, .10);
+      color: #ff9a9a;
+    }
+
+    .act {
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .btn {
+      min-height: 50px;
+      border-radius: 19px;
+      font-family: var(--font-ui);
+      font-size: 12px;
+      letter-spacing: .2px;
+    }
+
+    .btn-primary {
+      color: #04231c;
+      background: var(--grad-primary);
+      box-shadow: 0 16px 32px rgba(24, 230, 194, .20);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 18px 34px rgba(24, 230, 194, .28);
+    }
+
+    .btn-sec {
+      color: var(--text-2);
+      background: rgba(218, 255, 241, .07);
+      border-color: rgba(199, 255, 232, .12);
+    }
+
+    .btn-copy {
+      color: #7ce8ff;
+      background: rgba(124, 232, 255, .08);
+      border-color: rgba(124, 232, 255, .20);
+    }
+
+    .res {
+      margin-top: 14px;
+      border-color: rgba(199, 255, 232, .13);
+      border-radius: 24px;
+      background: rgba(218, 255, 241, .06);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .03);
+    }
+
+    .res-hdr {
+      padding: 12px 14px;
+      background: rgba(24, 230, 194, .08);
+    }
+
+    .res-dot {
+      background: var(--grad-primary);
+      box-shadow: 0 0 12px rgba(24, 230, 194, .62);
+    }
+
+    .res-ttl {
+      color: var(--text-2);
+      font-size: 11px;
+      letter-spacing: .2px;
+      text-transform: none;
+    }
+
+    .res-row {
+      padding: 12px 14px;
+      border-bottom-color: rgba(199, 255, 232, .08);
+      gap: 12px;
+    }
+
+    .res-row .rl {
+      color: var(--text-2);
+      font-size: 12px;
+    }
+
+    .res-row .rv {
+      color: var(--text-1);
+      font-size: 13px;
+      text-align: right;
+    }
+
+    .res-row.hi {
+      background: rgba(24, 230, 194, .08);
+    }
+
+    .res-row.hi .rl {
+      color: var(--purple-l);
+      font-size: 12px;
+    }
+
+    .res-row.hi .rv {
+      color: #efff58;
+      background: none;
+      -webkit-text-fill-color: currentColor;
+      font-size: clamp(20px, 7vw, 28px);
+      overflow-wrap: anywhere;
+    }
+
+    .err {
+      border-color: rgba(255, 118, 118, .26);
+      border-radius: 18px;
+      background: rgba(255, 118, 118, .10);
+      color: #ffb0a8;
+    }
+
+    .err::before {
+      content: "!";
+      width: 18px;
+      height: 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      background: rgba(255, 176, 168, .16);
+      font-weight: 800;
+    }
+
+    #off-badge {
+      bottom: calc(88px + env(safe-area-inset-bottom));
+      color: #ffb0a8;
+      background: rgba(70, 26, 25, .84);
+      border-color: rgba(255, 118, 118, .26);
+    }
+
+    @media (min-width: 520px) {
+      body {
+        padding-top: 20px;
+        padding-bottom: 20px;
+      }
+
+      .wrap {
+        min-height: auto;
+        padding-bottom: 96px;
+      }
+    }
+
+    @media (max-width: 360px) {
+      .wrap {
+        padding-left: 12px;
+        padding-right: 12px;
+      }
+
+      .grid {
+        gap: 8px;
+      }
+
+      .disp {
+        padding: 18px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div id="off-badge">Modo Offline</div>
+
+<div class="wrap">
+<!-- BANNER iOS -->
+  <div id="install-banner">
+    <button class="close-banner" onclick="closeBanner()">x</button>
+    <strong>Instalar no iPhone</strong>
+    <span>Compartilhar, depois Adicionar a Tela de Inicio.</span>
+  </div>
+<!-- HEADER -->
+  <div class="hdr">
+    <span class="hdr-icon">C</span>
+    <div class="hdr-text">
+      <div class="hdr-title">Calc Financeira</div>
+      <div class="hdr-sub">VF · VP · N · Taxa · PMT</div>
+    </div>
+  </div>
+<!-- CARD -->
+  <div class="card">
+  <!-- DISPLAY -->
+    <div class="disp">
+      <div class="disp-top">
+        <span class="disp-lbl">Resultado</span>
+        <span class="disp-badge" id="dBadge">Aguardando</span>
+      </div>
+      <div class="disp-val" id="dVal">—</div>
+      <div class="disp-sub" id="dSub">Preencha os campos e calcule</div>
+    </div>
+  <!-- TABS -->
+    <div class="tabs-wrap">
+      <div class="tabs">
+        <button class="tab on"  onclick="sw('fv',this)">VF</button>
+        <button class="tab"     onclick="sw('pv',this)">VP</button>
+        <button class="tab"     onclick="sw('n',this)">N</button>
+        <button class="tab"     onclick="sw('rate',this)">Taxa</button>
+        <button class="tab"     onclick="sw('pmt',this)">PMT</button>
+      </div>
+    </div>
+  <!-- ══ VF ══ -->
+    <div class="panel on" id="p-fv">
+      <div class="stitle">Valor Futuro</div>
+      <div class="grid">
+        <div class="f"><label>Valor Presente</label><span class="hint">R$</span>
+          <input type="text"   id="fv_pv"   placeholder="0,00"   class="mi" data-raw="" inputmode="numeric"/></div>
+        <div class="f"><label>Taxa / Período</label><span class="hint">% ex: 1=1%</span>
+          <input type="number" id="fv_rate" placeholder="0,0000" step="0.0001" inputmode="decimal"/></div>
+        <div class="f"><label>Períodos (N)</label><span class="hint">meses / anos</span>
+          <input type="number" id="fv_n"    placeholder="0"       step="1" min="1" inputmode="numeric"/></div>
+        <div class="f"><label>PMT Periódico</label><span class="hint">R$</span>
+          <input type="text"   id="fv_pmt"  placeholder="0,00"   class="mi" data-raw="" inputmode="numeric"/></div>
+        <div class="f" style="grid-column:1/-1"><label>Tipo</label>
+          <div class="rg">
+            <label><input type="radio" name="fv_t" value="1" checked/> Antecipado</label>
+            <label><input type="radio" name="fv_t" value="0"/> Postecipado</label>
+          </div>
+        </div>
+      </div>
+      <div class="sp-box">
+        <div class="stitle">Aportes Esporádicos</div>
+        <p class="sp-desc">Aportes pontuais em períodos específicos (bônus, 13º...).</p>
+        <div id="fv_sl"></div>
+        <button class="btn-add" onclick="addSp('fv')">+ Adicionar Aporte</button>
+      </div>
+      <div class="act">
+        <button class="btn btn-primary" onclick="cFV()">Calcular VF</button>
+        <button class="btn btn-sec"     onclick="clr('fv')">Limpar</button>
+        <button class="btn btn-copy"    onclick="cp()">Copiar</button>
+      </div>
+      <div class="err" id="fv_e"></div>
+      <div class="res" id="fv_r">
+        <div class="res-hdr"><div class="res-dot"></div><span class="res-ttl">Resultado</span></div>
+        <div id="fv_ri"></div>
+      </div>
+    </div>
+  <!-- ══ VP ══ -->
+    <div class="panel" id="p-pv">
+      <div class="stitle">Valor Presente</div>
+      <div class="grid">
+        <div class="f"><label>Valor Futuro</label><span class="hint">R$</span>
+          <input type="text"   id="pv_fv"   placeholder="0,00"   class="mi" data-raw="" inputmode="numeric"/></div>
+        <div class="f"><label>Taxa / Período</label><span class="hint">% ex: 1=1%</span>
+          <input type="number" id="pv_rate" placeholder="0,0000" step="0.0001" inputmode="decimal"/></div>
+        <div class="f"><label>Períodos (N)</label><span class="hint">meses / anos</span>
+          <input type="number" id="pv_n"    placeholder="0"       step="1" min="1" inputmode="numeric"/></div>
+        <div class="f"><label>PMT Periódico</label><span class="hint">R$</span>
+          <input type="text"   id="pv_pmt"  placeholder="0,00"   class="mi" data-raw="" inputmode="numeric"/></div>
+        <div class="f" style="grid-column:1/-1"><label>Tipo</label>
+          <div class="rg">
+            <label><input type="radio" name="pv_t" value="1" checked/> Antecipado</label>
+            <label><input type="radio" name="pv_t" value="0"/> Postecipado</label>
+          </div>
+        </div>
+      </div>
+      <div class="sp-box">
+        <div class="stitle">Aportes Esporádicos</div>
+        <p class="sp-desc">Aportes trazidos a valor presente.</p>
+        <div id="pv_sl"></div>
+        <button class="btn-add" onclick="addSp('pv')">+ Adicionar Aporte</button>
+      </div>
+      <div class="act">
+        <button class="btn btn-primary" onclick="cPV()">Calcular VP</button>
+        <button class="btn btn-sec"     onclick="clr('pv')">Limpar</button>
+        <button class="btn btn-copy"    onclick="cp()">Copiar</button>
+      </div>
+      <div class="err" id="pv_e"></div>
+      <div class="res" id="pv_r">
+        <div class="res-hdr"><div class="res-dot"></div><span class="res-ttl">Resultado</span></div>
+        <div id="pv_ri"></div>
+      </div>
+    </div>
+  <!-- ══ N ══ -->
+    <div class="panel" id="p-n">
+      <div class="stitle">Nº de Períodos</div>
+      <div class="grid">
+        <div class="f"><label>Valor Presente</label><span class="hint">R$</span>
+          <input type="text"   id="n_pv"   placeholder="0,00"   class="mi" data-raw="" inputmode="numeric"/></div>
+        <div class="f"><label>Valor Futuro</label><span class="hint">R$</span>
+          <input type="text"   id="n_fv"   placeholder="0,00"   class="mi" data-raw="" inputmode="numeric"/></div>
+        <div class="f"><label>Taxa / Período</label><span class="hint">% ex: 1=1%</span>
+          <input type="number" id="n_rate" placeholder="0,0000" step="0.0001" inputmode="decimal"/></div>
+        <div class="f"><label>PMT Periódico</label><span class="hint">R$</span>
+          <input type="text"   id="n_pmt"  placeholder="0,00"   class="mi" data-raw="" inputmode="numeric"/></div>
+        <div class="f" style="grid-column:1/-1"><label>Tipo</label>
+          <div class="rg">
+            <label><input type="radio" name="n_t" value="1" checked/> Antecipado</label>
+            <label><input type="radio" name="n_t" value="0"/> Postecipado</label>
+          </div>
+        </div>
+      </div>
+      <div class="sp-box">
+        <div class="stitle">Aportes Esporádicos</div>
+        <p class="sp-desc">Aportes pontuais no cálculo de N.</p>
+        <div id="n_sl"></div>
+        <button class="btn-add" onclick="addSp('n')">+ Adicionar Aporte</button>
+      </div>
+      <div class="act">
+        <button class="btn btn-primary" onclick="cN()">Calcular N</button>
+        <button class="btn btn-sec"     onclick="clr('n')">Limpar</button>
+        <button class="btn btn-copy"    onclick="cp()">Copiar</button>
+      </div>
+      <div class="err" id="n_e"></div>
+      <div class="res" id="n_r">
+        <div class="res-hdr"><div class="res-dot"></div><span class="res-ttl">Resultado</span></div>
+        <div id="n_ri"></div>
+      </div>
+    </div>
+  <!-- ══ TAXA ══ -->
+    <div class="panel" id="p-rate">
+      <div class="stitle">Taxa por Período</div>
+      <div class="grid">
+        <div class="f"><label>Valor Presente</label><span class="hint">R$</span>
+          <input type="text"   id="rate_pv"   placeholder="0,00"   class="mi" data-raw="" inputmode="numeric"/></div>
+        <div class="f"><label>Valor Futuro</label><span class="hint">R$</span>
+          <input type="text"   id="rate_fv"   placeholder="0,00"   class="mi" data-raw="" inputmode="numeric"/></div>
+        <div class="f"><label>Períodos (N)</label><span class="hint">meses / anos</span>
+          <input type="number" id="rate_n"    placeholder="0"       step="1" min="1" inputmode="numeric"/></div>
+        <div class="f"><label>PMT Periódico</label><span class="hint">R$</span>
+          <input type="text"   id="rate_pmt"  placeholder="0,00"   class="mi" data-raw="" inputmode="numeric"/></div>
+        <div class="f" style="grid-column:1/-1"><label>Tipo</label>
+          <div class="rg">
+            <label><input type="radio" name="rate_t" value="1" checked/> Antecipado</label>
+            <label><input type="radio" name="rate_t" value="0"/> Postecipado</label>
+          </div>
+        </div>
+      </div>
+      <div class="sp-box">
+        <div class="stitle">Aportes Esporádicos</div>
+        <p class="sp-desc">Aportes pontuais no cálculo da taxa.</p>
+        <div id="rate_sl"></div>
+        <button class="btn-add" onclick="addSp('rate')">+ Adicionar Aporte</button>
+      </div>
+      <div class="act">
+        <button class="btn btn-primary" onclick="cRate()">Calcular Taxa</button>
+        <button class="btn btn-sec"     onclick="clr('rate')">Limpar</button>
+        <button class="btn btn-copy"    onclick="cp()">Copiar</button>
+      </div>
+      <div class="err" id="rate_e"></div>
+      <div class="res" id="rate_r">
+        <div class="res-hdr"><div class="res-dot"></div><span class="res-ttl">Resultado</span></div>
+        <div id="rate_ri"></div>
+      </div>
+    </div>
+  <!-- ══ PMT ══ -->
+    <div class="panel" id="p-pmt">
+      <div class="stitle">Pagamento Periódico</div>
+      <div class="grid">
+        <div class="f"><label>Valor Presente</label><span class="hint">R$</span>
+          <input type="text"   id="pmt_pv"   placeholder="0,00"   class="mi" data-raw="" inputmode="numeric"/></div>
+        <div class="f"><label>Valor Futuro</label><span class="hint">R$ (0 se não houver)</span>
+          <input type="text"   id="pmt_fv"   placeholder="0,00"   class="mi" data-raw="" inputmode="numeric"/></div>
+        <div class="f"><label>Taxa / Período</label><span class="hint">% ex: 1=1%</span>
+          <input type="number" id="pmt_rate" placeholder="0,0000" step="0.0001" inputmode="decimal"/></div>
+        <div class="f"><label>Períodos (N)</label><span class="hint">meses / anos</span>
+          <input type="number" id="pmt_n"    placeholder="0"       step="1" min="1" inputmode="numeric"/></div>
+        <div class="f" style="grid-column:1/-1"><label>Tipo</label>
+          <div class="rg">
+            <label><input type="radio" name="pmt_t" value="1" checked/> Antecipado</label>
+            <label><input type="radio" name="pmt_t" value="0"/> Postecipado</label>
+          </div>
+        </div>
+      </div>
+      <div class="sp-box">
+        <div class="stitle">Aportes Esporádicos</div>
+        <p class="sp-desc">Aportes que reduzem o PMT necessário.</p>
+        <div id="pmt_sl"></div>
+        <button class="btn-add" onclick="addSp('pmt')">+ Adicionar Aporte</button>
+      </div>
+      <div class="act">
+        <button class="btn btn-primary" onclick="cPMT()">Calcular PMT</button>
+        <button class="btn btn-sec"     onclick="clr('pmt')">Limpar</button>
+        <button class="btn btn-copy"    onclick="cp()">Copiar</button>
+      </div>
+      <div class="err" id="pmt_e"></div>
+      <div class="res" id="pmt_r">
+        <div class="res-hdr"><div class="res-dot"></div><span class="res-ttl">Resultado</span></div>
+        <div id="pmt_ri"></div>
+      </div>
+    </div>
+</div><!-- /card -->
+</div><!-- /wrap -->
+
+<script>
+['fv_t','pv_t','n_t','rate_t','pmt_t'].forEach(name=>{
+  const antecipado=document.querySelector(`input[name="${name}"][value="1"]`);
+  if(antecipado) antecipado.checked=true;
+});
+
+/* ── SW ── */
+if('serviceWorker' in navigator)
+  window.addEventListener('load',()=>
+    navigator.serviceWorker.register('./service-worker.js')
+      .then(r=>console.log('[SW]',r.scope))
+      .catch(e=>console.error('[SW]',e))
+  );
+
+/* ── BANNER iOS ── */
+(function(){
+  const ios=(/iphone|ipad|ipod/i).test(navigator.userAgent);
+  const sa=window.navigator.standalone===true;
+  const ok=localStorage.getItem('b-ok');
+  if(ios&&!sa&&!ok) document.getElementById('install-banner').style.display='block';
+})();
+function closeBanner(){
+  document.getElementById('install-banner').style.display='none';
+  localStorage.setItem('b-ok','1');
+}
+
+/* ── OFFLINE ── */
+const ob=document.getElementById('off-badge');
+function sb(){ navigator.onLine?ob.classList.remove('on'):ob.classList.add('on'); }
+window.addEventListener('online',sb); window.addEventListener('offline',sb); sb();
+
+/* ── MÁSCARA ── */
+function mask(el){
+  let r=el.value.replace(/\D/g,'');
+  if(!r){el.value='';el.dataset.raw='';return;}
+  if(r.length>15)r=r.slice(0,15);
+  const v=parseInt(r,10)/100;
+  el.value=v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+  el.dataset.raw=String(v);
+}
+function bm(el){
+  el.addEventListener('input',()=>mask(el));
+  el.addEventListener('keydown',e=>{
+    const ok=['Backspace','Delete','Tab','Escape','Enter',
+              'ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'];
+    if(!ok.includes(e.key)&&!/^\d$/.test(e.key))e.preventDefault();
+  });
+}
+function gr(id){
+  const el=document.getElementById(id); if(!el)return null;
+  const v=el.dataset.raw!==''?parseFloat(el.dataset.raw)
+                              :parseFloat(el.value.replace(/\./g,'').replace(',','.'));
+  return isNaN(v)?null:v;
+}
+document.addEventListener('DOMContentLoaded',()=>
+  document.querySelectorAll('.mi').forEach(bm)
+);
+
+/* ── APORTES ── */
+const SC={fv:0,pv:0,n:0,rate:0,pmt:0};
+function addSp(p){
+  SC[p]++;const idx=SC[p];
+  const list=document.getElementById(p+'_sl');
+  const row=document.createElement('div');
+  row.className='sp-row';row.id=`${p}_sp_${idx}`;
+  row.innerHTML=`
+    <div class="f"><label>Período</label>
+      <input type="number" id="${p}_sp_per_${idx}" placeholder="ex:12" min="1" step="1" inputmode="numeric"/></div>
+    <div class="f"><label>Valor (R$)</label>
+      <input type="text" id="${p}_sp_val_${idx}" placeholder="0,00" class="mi" data-raw="" inputmode="numeric"/></div>
+    <button class="btn-rm" onclick="rmSp('${p}',${idx})">✕</button>`;
+  list.appendChild(row);
+  bm(document.getElementById(`${p}_sp_val_${idx}`));
+}
+function rmSp(p,idx){document.getElementById(`${p}_sp_${idx}`)?.remove();}
+function gsp(p){
+  const list=document.getElementById(p+'_sl');if(!list)return[];
+  return[...list.querySelectorAll('.sp-row')].reduce((acc,row)=>{
+    const idx=row.id.split('_').pop();
+    const per=parseFloat(document.getElementById(`${p}_sp_per_${idx}`).value);
+    const vel=document.getElementById(`${p}_sp_val_${idx}`);
+    const val=vel.dataset.raw!==''?parseFloat(vel.dataset.raw):NaN;
+    if(!isNaN(per)&&!isNaN(val)&&per>0)acc.push({period:per,value:val});
+    return acc;
+  },[]);
+}
+
+/* ── UTILS ── */
+const fmt=(v,d=2)=>new Intl.NumberFormat('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d}).format(v);
+const fBRL=v=>'R$ '+fmt(v,2);
+const fPct=v=>fmt(v,6)+'%';
+let last='—'; let ctab='VF';
+
+function setD(val,sub='',badge=''){
+  const dv=document.getElementById('dVal');
+  dv.textContent=val;
+  dv.className='disp-val'+(val!=='—'&&val!=='Erro'?' lit':'');
+  document.getElementById('dSub').textContent=sub;
+  document.getElementById('dBadge').textContent=badge||ctab;
+  last=val;
+}
+function sErr(id,msg){
+  const el=document.getElementById(id+'_e');
+  el.textContent=msg;el.classList.add('on');
+  document.getElementById(id+'_r').classList.remove('on');
+  setD('Erro',msg,'Erro');
+}
+function cErr(id){document.getElementById(id+'_e').classList.remove('on');}
+function sRes(id,items,main,sub){
+  cErr(id);
+  document.getElementById(id+'_ri').innerHTML=
+    items.map(it=>`<div class="res-row ${it.h?'hi':''}">
+      <span class="rl">${it.l}</span><span class="rv">${it.v}</span></div>`).join('');
+  document.getElementById(id+'_r').classList.add('on');
+  setD(main,sub,ctab);
+  /* Scroll suave até o topo do card para ver display + resultado */
+  setTimeout(()=>document.querySelector('.card')
+    .scrollIntoView({behavior:'smooth',block:'start'}),120);
+}
+function gv(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?null:v;}
+function grd(n){return parseInt(document.querySelector(`input[name="${n}"]:checked`).value);}
+
+function cp(){
+  const flash=()=>document.querySelectorAll('.btn-copy').forEach(b=>{
+    const o=b.textContent;b.textContent='✓ Copiado!';
+    setTimeout(()=>b.textContent=o,1500);
+  });
+  if(navigator.clipboard?.writeText)navigator.clipboard.writeText(last).then(flash);
+  else{
+    const ta=document.createElement('textarea');
+    ta.value=last;ta.style.cssText='position:fixed;opacity:0';
+    document.body.appendChild(ta);ta.focus();ta.select();
+    document.execCommand('copy');document.body.removeChild(ta);flash();
+  }
+}
+
+function sw(tab,btn){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('on'));
+  document.getElementById('p-'+tab).classList.add('on');
+  btn.classList.add('on');
+  ctab=btn.textContent;
+  setD('—','Preencha os campos e calcule',btn.textContent);
+}
+
+function clr(id){
+  document.querySelectorAll(`#p-${id} input[type="number"]`).forEach(i=>i.value='');
+  document.querySelectorAll(`#p-${id} input.mi`).forEach(i=>{i.value='';i.dataset.raw='';});
+  document.getElementById(id+'_r').classList.remove('on');
+  cErr(id);
+  const l=document.getElementById(id+'_sl');if(l)l.innerHTML='';
+  SC[id]=0;
+  setD('—','Preencha os campos e calcule');
+}
+
+/* ── FÓRMULAS ── */
+function fvF(pv,pmt,i,n,t){
+  if(Math.abs(i)<1e-12)return pv+pmt*n;
+  const f=Math.pow(1+i,n);
+  return pv*f+pmt*((f-1)/i)*(1+i*t);
+}
+
+function cFV(){
+  const pv=gr('fv_pv')??0,rate=gv('fv_rate'),n=gv('fv_n'),
+        pmt=gr('fv_pmt')??0,t=grd('fv_t');
+  if(rate===null)return sErr('fv','Informe a Taxa por Período.');
+  if(!n||n<1)    return sErr('fv','Informe o Nº de Períodos (≥ 1).');
+  const i=rate/100;
+  let fv=fvF(pv,pmt,i,n,t);
+  const sp=gsp('fv');let spT=0;
+  sp.forEach(s=>{if(s.period<=n)spT+=s.value*Math.pow(1+i,n-s.period);});
+  fv+=spT;
+  const inv=Math.abs(pv)+Math.abs(pmt)*n+sp.reduce((a,b)=>a+Math.abs(b.value),0);
+  const items=[
+    {l:'Valor Futuro (VF)',v:fBRL(fv),h:true},
+    {l:'Total Investido',v:fBRL(inv)},
+    {l:'Rendimento',v:fBRL(fv-inv)},
+    {l:'Retorno Total',v:fmt(inv>0?(fv/inv-1)*100:0,2)+'%'},
+  ];
+  if(sp.length)items.push({l:'VF Aportes Esporádicos',v:fBRL(spT)});
+  sRes('fv',items,fBRL(fv),`VF em ${n} per. @ ${fmt(rate,4)}% a.p.`);
+}
+
+function cPV(){
+  const fv=gr('pv_fv')??0,rate=gv('pv_rate'),n=gv('pv_n'),
+        pmt=gr('pv_pmt')??0,t=grd('pv_t');
+  if(rate===null)return sErr('pv','Informe a Taxa por Período.');
+  if(!n||n<1)    return sErr('pv','Informe o Nº de Períodos (≥ 1).');
+  const i=rate/100;
+  let pv=Math.abs(i)<1e-12?fv-pmt*n:(()=>{const f=Math.pow(1+i,n);return fv/f-pmt*((1-1/f)/i)*(1+i*t);})();
+  const sp=gsp('pv');let spPV=0;
+  sp.forEach(s=>{spPV+=s.value/Math.pow(1+i,s.period);});
+  pv-=spPV;
+  sRes('pv',[
+    {l:'Valor Presente (VP)',v:fBRL(pv),h:true},
+    {l:'VP Aportes Esporádicos',v:fBRL(spPV)},
+    {l:'Fator de Desconto',v:fmt(Math.pow(1+i,-n),6)},
+  ],fBRL(pv),`VP em ${n} per. @ ${fmt(rate,4)}% a.p.`);
+}
+
+function cN(){
+  const pv=gr('n_pv')??0,fv=gr('n_fv'),rate=gv('n_rate'),
+        pmt=gr('n_pmt')??0,t=grd('n_t');
+  if(rate===null)return sErr('n','Informe a Taxa por Período.');
+  if(fv===null)  return sErr('n','Informe o Valor Futuro.');
+  const i=rate/100,sp=gsp('n');
+  const tot=nv=>{let b=fvF(pv,pmt,i,nv,t);sp.forEach(s=>{if(s.period<=nv)b+=s.value*Math.pow(1+i,nv-s.period);});return b;};
+  let n;
+  if(!sp.length){
+    if(Math.abs(i)<1e-12){if(Math.abs(pmt)<1e-12)return sErr('n','Taxa e PMT não podem ser zero.');n=(fv-pv)/pmt;}
+    else if(Math.abs(pmt)<1e-12){if(fv/pv<=0)return sErr('n','VF/VP deve ser positivo.');n=Math.log(fv/pv)/Math.log(1+i);}
+    else{n=10;for(let k=0;k<2000;k++){const fn=fvF(pv,pmt,i,n,t)-fv,df=(fvF(pv,pmt,i,n+1e-6,t)-fvF(pv,pmt,i,n-1e-6,t))/2e-6;if(Math.abs(df)<1e-14)break;const d=fn/df;n-=d;if(Math.abs(d)<1e-9)break;}}
+  }else{
+    n=Math.max(10,sp.reduce((a,b)=>Math.max(a,b.period),0)+1);
+    for(let k=0;k<2000;k++){const fn=tot(n)-fv,df=(tot(n+1e-6)-tot(n-1e-6))/2e-6;if(Math.abs(df)<1e-14)break;const d=fn/df;n-=d;if(Math.abs(d)<1e-9)break;}
+  }
+  if(!isFinite(n)||n<=0)return sErr('n','Não foi possível calcular N.');
+  const items=[{l:'Nº de Períodos (N)',v:fmt(n,4)+' períodos',h:true},{l:'N arredondado (teto)',v:Math.ceil(n)+' períodos'},{l:'Taxa utilizada',v:fPct(rate)}];
+  if(sp.length)items.push({l:'Aportes esporádicos',v:sp.length+' aporte(s)'});
+  sRes('n',items,fmt(n,4)+' per.',`VP=${fBRL(pv)} → VF=${fBRL(fv)}`);
+}
+
+function cRate(){
+  const pv=gr('rate_pv')??0,fv=gr('rate_fv'),n=gv('rate_n'),
+        pmt=gr('rate_pmt')??0,t=grd('rate_t');
+  if(fv===null)  return sErr('rate','Informe o Valor Futuro.');
+  if(!n||n<1)    return sErr('rate','Informe o Nº de Períodos (≥ 1).');
+  const sp=gsp('rate');
+  const tot=iv=>{let b=fvF(pv,pmt,iv,n,t);sp.forEach(s=>{if(s.period<=n)b+=s.value*Math.pow(1+iv,n-s.period);});return b;};
+  let i;
+  if(!sp.length&&Math.abs(pmt)<1e-12){
+    if(!pv)return sErr('rate','Informe o VP.');
+    if(fv/pv<=0)return sErr('rate','VF/VP deve ser positivo.');
+    i=Math.pow(fv/pv,1/n)-1;
+  }else{
+    i=0.01;
+    for(let k=0;k<2000;k++){const fn=tot(i)-fv,df=(tot(i+1e-7)-tot(i-1e-7))/2e-7;if(Math.abs(df)<1e-14)break;const d=fn/df;i-=d;if(Math.abs(d)<1e-12)break;}
+  }
+  if(!isFinite(i))return sErr('rate','Não foi possível calcular a taxa.');
+  const r=i*100,ra=(Math.pow(1+i,12)-1)*100;
+  const items=[{l:'Taxa por Período',v:fPct(r),h:true},{l:'Taxa Anual Equiv. (12 per.)',v:fPct(ra)},{l:'Fator de Acumulação',v:fmt(Math.pow(1+i,n),6)}];
+  if(sp.length)items.push({l:'Aportes esporádicos',v:sp.length+' aporte(s)'});
+  sRes('rate',items,fPct(r),`Taxa para ${n} período(s)`);
+}
+
+function cPMT(){
+  const pv=gr('pmt_pv')??0,fv=gr('pmt_fv')??0,rate=gv('pmt_rate'),
+        n=gv('pmt_n'),t=grd('pmt_t');
+  if(rate===null)return sErr('pmt','Informe a Taxa por Período.');
+  if(!n||n<1)    return sErr('pmt','Informe o Nº de Períodos (≥ 1).');
+  const i=rate/100,sp=gsp('pmt');
+  let spFV=0;sp.forEach(s=>{if(s.period<=n)spFV+=s.value*Math.pow(1+i,n-s.period);});
+  const fvA=fv-spFV;
+  let pmt;
+  if(Math.abs(i)<1e-12){pmt=(fvA-pv)/n;}
+  else{const f=Math.pow(1+i,n),ann=((f-1)/i)*(1+i*t);if(Math.abs(ann)<1e-12)return sErr('pmt','Não foi possível calcular PMT.');pmt=(fvA-pv*f)/ann;}
+  const tP=Math.abs(pmt)*n,tA=sp.reduce((a,b)=>a+Math.abs(b.value),0);
+  sRes('pmt',[
+    {l:'Pagamento Periódico (PMT)',v:fBRL(pmt),h:true},
+    {l:`Total PMT em ${n} períodos`,v:fBRL(tP)},
+    {l:'Total Aportes Esporádicos',v:fBRL(tA)},
+    {l:'Total Desembolsado',v:fBRL(tP+tA)},
+    {l:'VF dos Aportes Esporádicos',v:fBRL(spFV)},
+  ],fBRL(pmt),`PMT em ${n} per. @ ${fmt(rate,4)}% a.p.`);
+}
+</script>
+</body>
+</html>
